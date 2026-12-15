@@ -7,9 +7,15 @@
 
   let w = 0, h = 0, dpr = 1;
 
-  const reduceMotion =
-    typeof matchMedia === "function" &&
-    matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Reduced-motion users get a still frame. Phones keep the animation with fewer particles.
+  const motionQ = matchMedia("(prefers-reduced-motion: reduce)");
+  let reduceMotion = motionQ.matches;
+  motionQ.addEventListener("change", () => {
+    const wasStill = reduceMotion;
+    reduceMotion = motionQ.matches;
+    if (wasStill && !reduceMotion) { last = performance.now(); requestAnimationFrame(frame); }
+  });
+  const small = matchMedia("(max-width: 760px)").matches;
 
   function resize() {
     dpr = Math.max(1, Math.floor(devicePixelRatio || 1));
@@ -32,10 +38,19 @@
   }
   addEventListener("resize", resize);
 
-  const cx = () => w * 0.75;
-  const cy = () => h * 0.65;
-
-  const tilt = -0.75;
+  // Camera. Scrolling down tilts the disk toward edge-on and drifts the hole up and right;
+  // a slow sway keeps it moving on pages too short to scroll.
+  let sp = 0;          // smoothed scroll progress, 0..1
+  let sway = 0;
+  const forcedScroll = new URLSearchParams(location.search).get("scroll");   // previews: ?scroll=0.7
+  const scrollTarget = () => {
+    if (forcedScroll !== null) return +forcedScroll;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    return max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+  };
+  const cx = () => w * (small ? 0.62 : 0.75 + 0.05 * sp);
+  const cy = () => h * (small ? 0.78 : 0.65 - 0.2 * sp);
+  let tilt = -0.75;
 
   const ringR = () => Math.min(w, h) * 20;
   const horizonR = () => ringR() * 0.075;
@@ -43,7 +58,7 @@
   const fov = 1200;
 
   const ringAngular = 0.05;
-  const swirlBoostNear = 10;
+  const swirlBoostNear = 6;      // calmer spin near the centre
   const inwardRateInner = 0.35;
   const inwardRateOuter = 0.95;
 
@@ -53,15 +68,15 @@
 
   const fontFamily =
     'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
-  const glyphRGB = "220,220,220";
-  const mouseGlyphRGB = "255,80,80";
+  const glyphRGB = "175,198,235";
+  const mouseGlyphRGB = "240,163,90";
   const baseSize = 8;
-  const minAlpha = 0.8;
-  const maxAlpha = 1.0;
+  const minAlpha = 0.55;
+  const maxAlpha = 0.85;
 
   const ringChars = "01234567890123456789";
-  const maxRingParts = 4000;
-  const ringSpawnPerSec = reduceMotion ? 0 : 420;
+  const maxRingParts = small ? 1600 : 4000;
+  const ringSpawnPerSec = small ? 170 : 420;   // also used by the pre-warm, so a still frame shows a formed hole
 
   const mouseChars = "01";
   const mouseIntervalMs = 50;
@@ -70,7 +85,7 @@
 
   function buildStars() {
     starCtx.clearRect(0, 0, w, h);
-    starCtx.fillStyle = "black";
+    starCtx.fillStyle = "#04060b";   // same as the hole itself
     starCtx.fillRect(0, 0, w, h);
 
     const n = Math.floor((w * h) / 5200);
@@ -150,6 +165,11 @@
     p.ch = ringChars[(Math.random() * ringChars.length) | 0];
     p.size = baseSize + Math.random() * 10;
 
+    // Rainbow: same colour logic as the original white hole. Each glyph keeps the
+    // hue it was born with; the hue steps in 10-degree bands and advances slowly.
+    p.color = `hsl(${Math.floor(globalHue / 10) * 10}, 80%, 70%)`;
+    globalHue = (globalHue + hueStep) % 360;
+
     ringParts.push(p);
   }
 
@@ -203,6 +223,10 @@
   let ringAcc = 0;
   let mouseAcc = 0;
 
+  // ---- Rainbow (see spawnRing) ----
+  let globalHue = 0;
+  const hueStep = 0.1 * 200 / ringSpawnPerSec;   // 0.1 per glyph at the original 200/s spawn rate, so the colours cycle at the same speed
+
 function drawBatch(arr, holePx, allowOverlap) {
   ctx.fillStyle = `rgb(${glyphRGB})`;
 
@@ -227,8 +251,8 @@ function drawBatch(arr, holePx, allowOverlap) {
     }
 
     setFont(px);
-    ctx.globalAlpha = it.alpha * 0.6;;
-    ctx.fillStyle = it.isMouse ? `rgb(${mouseGlyphRGB})` : `rgb(${glyphRGB})`;
+    ctx.globalAlpha = it.alpha * 0.72;
+    ctx.fillStyle = it.isMouse ? `rgb(${mouseGlyphRGB})` : it.color;
     ctx.fillText(it.ch, it.sx, it.sy);
   }
 
@@ -239,13 +263,17 @@ function drawBatch(arr, holePx, allowOverlap) {
     const dt = Math.min(0.033, (now - last) / 1000);
     last = now;
 
+    sp += (scrollTarget() - sp) * Math.min(1, dt * 3);
+    sway = reduceMotion ? 0 : Math.sin(now / 9000) * 0.06;
+    tilt = -0.75 - 0.5 * sp + sway;
+
     ctx.globalAlpha = 1;
     ctx.drawImage(starCanvas, 0, 0, w, h);
 
     const R = ringR();
     const H = horizonR();
 
-    if (ringSpawnPerSec > 0) {
+    if (!reduceMotion) {
       ringAcc += dt;
       const want = ringSpawnPerSec * ringAcc;
       const k = Math.floor(want);
@@ -282,7 +310,7 @@ function drawBatch(arr, holePx, allowOverlap) {
 
       const pr = project(x, y, p.z);
       const depth = clamp01((pr.s - 0.2) / 0.95);
-      const fade = clamp01((p.rad - H) / (R * 0.1));
+      const fade = clamp01((p.rad - H) / (R * 0.18));
       const alpha = (minAlpha + depth * (maxAlpha - minAlpha)) * fade;
 
       (pr.z3 > 0 ? back : front).push({
@@ -292,6 +320,7 @@ function drawBatch(arr, holePx, allowOverlap) {
         alpha,
         sx: pr.sx,
         sy: pr.sy,
+        color: p.color,
       });
     }
 
@@ -311,7 +340,7 @@ function drawBatch(arr, holePx, allowOverlap) {
 
       const pr = project(x, y, p.z);
       const depth = clamp01((pr.s - 0.2) / 0.95);
-      const fadeNearHole = clamp01((p.rad - H) / (R * 0.1));
+      const fadeNearHole = clamp01((p.rad - H) / (R * 0.18));
       const alpha =
         (minAlpha + depth * (maxAlpha - minAlpha)) * fadeNearHole;
 
@@ -340,17 +369,18 @@ function drawBatch(arr, holePx, allowOverlap) {
       holePx, holePx * Math.abs(Math.cos(tilt)), 
       0, Math.PI, 0, true
     );
-    ctx.fillStyle = "rgb(0, 0, 0)";
+    ctx.fillStyle = "#04060b";
     ctx.fill();
 
 
 
     drawBatch(front, holePx, true);
 
-    requestAnimationFrame(frame);
+    if (!reduceMotion) requestAnimationFrame(frame);
   }
 resize();
 
+  {
   // --- START PRE-WARM LOOP ---
   // --- Comment out if want to restart everytime ---
   // Simulate 10 seconds of activity at 30fps (300 steps)
@@ -384,5 +414,6 @@ resize();
     }
   }
   // --- END PRE-WARM LOOP ---
+  }
   requestAnimationFrame(frame);
 })();

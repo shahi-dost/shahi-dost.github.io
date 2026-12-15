@@ -3,17 +3,26 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Shahi Dost — About</title>
+    <title>Shahi Dost</title>
+    <meta name="description" content="Shahi Dost is a software engineer in New York building AI agents, data platforms and backend systems." />
+    <meta property="og:title" content="Shahi Dost" />
+    <meta property="og:description" content="Shahi Dost is a software engineer in New York building AI agents, data platforms and backend systems." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://shahi.dev/" />
+    <meta property="og:image" content="https://shahi.dev/assets/img/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="assets/style.css" />
   </head>
-
-  <body class="page">
+  <body class="has-bg void">
     <canvas id="bg-canvas" aria-hidden="true"></canvas>
     <header class="site-header">
-      <div class="container header-inner">
-        <a class="brand" href="index.html"> </a>
-        <nav class="nav">
-          <a class="active" href="index.html">About</a>
+      <div class="container">
+        <a class="brand" href="index.html">Shahi Dost</a>
+        <nav class="nav" aria-label="Main">
+          <a href="index.html" class="active" aria-current="page">About</a>
           <a href="experience.html">Experience</a>
           <a href="projects.html">Projects</a>
           <a href="contact.html">Contact</a>
@@ -21,44 +30,24 @@
       </div>
     </header>
 
+    <main class="container">
+      <section class="about">
+        <img class="about-photo" src="assets/img/shahi.jpg" width="240" height="300" alt="Shahi Dost in London at dusk" />
+        <div>
+          <h1>Shahi Dost</h1>
+          <p>I'm a software engineer at Protiviti in New York, where I build AI agents and the data platforms behind them.</p>
+          <p>Before that, I studied Computer Science and Philosophy at Dartmouth. Outside of class I worked as a founding engineer at Clarity, a speech-practice startup, and as a research assistant at a computational neuroscience lab, where I built experiments on how people and rats learn.</p>
+          <p class="muted">When I'm not at a keyboard, I'm usually at the gym, tending to my plants, or listening to indie country.</p>
 
-    <main class="container content">
-      <section class="about-hero">
-  <div class="about-photo">
-    <img src="assets/img/shahi_london.JPG" alt="Photo of Shahi Dost" />
-  </div>
-
-  <div class="about-text-column">
-    <div class="hero-header-group"> 
-      <h1 class="big-hello">Hello, I'm Shahi!</h1>
-
-      <div class="about-panel card">
-        <p class="about-bio">
-          I'm a senior at Dartmouth College studying Computer Science and Philosophy.
-          I like building software, exploring random topics in math + science,
-          and recently listening to country music! 🤠
-        </p>
-
-        <h2>Most Recently</h2>
-        <ul class="bullets">
-          <li>Founding Software Engineer @ Clarity</li>
-          <li>Lip Reading Computer Vision Project</li>
-          <li>Summer SWE Intern @ Protiviti</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-      
+          <ul class="now" aria-label="Recent roles">
+            <li><span class="when">2026 –</span><span>Software Engineer, Protiviti</span></li>
+            <li><span class="when">2025–26</span><span>Founding Software Engineer, Clarity</span></li>
+            <li><span class="when">2025</span><span>Software Engineering Intern, Protiviti</span></li>
+          </ul>
+        </div>
+      </section>
     </main>
 
-    <footer class="footer footer-push">
-      <div class="container">© <span id="y"></span> Shahi Dost</div>
-    </footer>
-
-    <script>
-      document.getElementById("y").textContent = new Date().getFullYear();
-    </script>
-  <script src="assets/blackhole-bg.js" defer></script>
+    <script src="assets/blackhole-bg.js" defer></script>
   </body>
 </html>
